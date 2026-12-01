@@ -1,5 +1,7 @@
 # RPi Streaming App: Remote Car Control over the Internet
 
+> Drive a Raspberry Pi car from any browser in the world, with low-latency live video.
+
 A low-latency remote control dashboard for a Raspberry Pi car. Streams live camera video and transmits motor, servo, and joystick commands over the internet.
 
 <p align="center">
@@ -7,7 +9,30 @@ A low-latency remote control dashboard for a Raspberry Pi car. Streams live came
   <br/><i>The browser dashboard served by <code>app.py</code>: connection and drive status, servo panel, D-pad and analog joystick. The video area fills in once the car's camera client connects.</i>
 </p>
 
-## Architecture
+**Contents:** [At a glance](#at-a-glance) · [Technical overview](#technical-overview) · [In depth](#in-depth) · [Getting started](#getting-started)
+
+---
+
+## At a glance
+
+**What it is.** A remote-control system for a Raspberry Pi car. The car streams camera video and receives driving and servo commands through a small relay server on a VPS, and the driver uses a browser dashboard.
+
+**Why it matters.** Driving a robot over the internet needs low latency and no port-forwarding on the robot's side. This design keeps video and controls on separate, simple channels behind one public port.
+
+**Highlights**
+
+- Video as raw binary JPEG frames over WebSocket, no base64 or Socket.IO overhead
+- Controls over Socket.IO for reliable, auto-reconnecting commands
+- nginx exposes both on port 80; systemd services and debug endpoints for operations
+- Second-generation design after the WebRTC version (RaspberryPi-Car-Dashboard)
+
+**Stack:** Python, Flask-SocketIO, WebSockets, nginx, OpenCV, JavaScript, Raspberry Pi
+
+---
+
+## Technical overview
+
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -54,88 +79,7 @@ Browser  ──── http://SERVER ──────────────�
 - nginx proxies both on port 80 — only one port needs to be open
 - Camera identified at connect time via `auth` parameter — no registration events
 
----
-
-## Server Setup (Contabo VPS — Ubuntu 22.04)
-
-### 1. Clone the repo
-
-```bash
-git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git
-cd YOUR_REPO
-```
-
-### 2. Run setup
-
-```bash
-bash setup.sh
-```
-
-That's it. The script will:
-- Install nginx, Python 3, pip
-- Create a Python virtual environment
-- Install all Python dependencies
-- Configure nginx
-- Create and start systemd services for auto-start on boot
-
-### 3. Verify
-
-```bash
-sudo systemctl status stream_relay
-sudo systemctl status rpi_controls
-```
-
-Open in browser: `http://YOUR_SERVER_IP`
-
----
-
-## Camera Client Setup (RPi / PC)
-
-### 1. Install dependencies
-
-```bash
-pip install opencv-python python-socketio websockets aiohttp
-```
-
-On Raspberry Pi:
-```bash
-pip install opencv-python-headless python-socketio websockets aiohttp
-```
-
-### 2. Configure
-
-Edit `camera_client.py` and set your server IP:
-
-```python
-SERVER_IP = 'YOUR_CONTABO_IP'
-```
-
-Tune these for your connection speed:
-
-```python
-TARGET_FPS   = 30    # lower if connection is slow
-JPEG_QUALITY = 80    # lower for less bandwidth (range: 20-95)
-FRAME_WIDTH  = 640
-FRAME_HEIGHT = 640
-```
-
-**Bandwidth guide:**
-
-| Quality | Resolution | FPS | Upload needed |
-|---------|-----------|-----|--------------|
-| Q80 | 640x640 | 30 | ~600 KB/s |
-| Q50 | 640x480 | 15 | ~200 KB/s |
-| Q30 | 320x240 | 10 | ~50 KB/s |
-
-### 3. Run
-
-```bash
-python camera_client.py
-```
-
----
-
-## Repo Structure
+### Repo Structure
 
 ```
 ├── app.py                  # Flask server — controls only (motor/servo/joystick)
@@ -154,7 +98,9 @@ python camera_client.py
 
 ---
 
-## Managing Services
+## In depth
+
+### Managing Services
 
 ```bash
 # View live logs
@@ -170,9 +116,7 @@ sudo systemctl stop stream_relay rpi_controls
 sudo systemctl start stream_relay rpi_controls
 ```
 
----
-
-## Debug Endpoints
+### Debug Endpoints
 
 | URL | Description |
 |-----|-------------|
@@ -188,9 +132,7 @@ sudo systemctl start stream_relay rpi_controls
 }
 ```
 
----
-
-## Troubleshooting
+### Troubleshooting
 
 **Dashboard shows "Waiting for camera"**
 - Check `stream_relay` is running: `sudo systemctl status stream_relay`
@@ -216,7 +158,84 @@ Works the same as WiFi — RPi always initiates outbound connection so dynamic I
 
 ---
 
-## Requirements
+## Getting started
+
+### Server Setup (Contabo VPS — Ubuntu 22.04)
+
+#### 1. Clone the repo
+
+```bash
+git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git
+cd YOUR_REPO
+```
+
+#### 2. Run setup
+
+```bash
+bash setup.sh
+```
+
+That's it. The script will:
+- Install nginx, Python 3, pip
+- Create a Python virtual environment
+- Install all Python dependencies
+- Configure nginx
+- Create and start systemd services for auto-start on boot
+
+#### 3. Verify
+
+```bash
+sudo systemctl status stream_relay
+sudo systemctl status rpi_controls
+```
+
+Open in browser: `http://YOUR_SERVER_IP`
+
+### Camera Client Setup (RPi / PC)
+
+#### 1. Install dependencies
+
+```bash
+pip install opencv-python python-socketio websockets aiohttp
+```
+
+On Raspberry Pi:
+```bash
+pip install opencv-python-headless python-socketio websockets aiohttp
+```
+
+#### 2. Configure
+
+Edit `camera_client.py` and set your server IP:
+
+```python
+SERVER_IP = 'YOUR_CONTABO_IP'
+```
+
+Tune these for your connection speed:
+
+```python
+TARGET_FPS   = 30    # lower if connection is slow
+JPEG_QUALITY = 80    # lower for less bandwidth (range: 20-95)
+FRAME_WIDTH  = 640
+FRAME_HEIGHT = 640
+```
+
+**Bandwidth guide:**
+
+| Quality | Resolution | FPS | Upload needed |
+|---------|-----------|-----|--------------|
+| Q80 | 640x640 | 30 | ~600 KB/s |
+| Q50 | 640x480 | 15 | ~200 KB/s |
+| Q30 | 320x240 | 10 | ~50 KB/s |
+
+#### 3. Run
+
+```bash
+python camera_client.py
+```
+
+### Requirements
 
 **Server (VPS)**
 - Ubuntu 22.04 or Debian 12
