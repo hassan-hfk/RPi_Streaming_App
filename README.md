@@ -2,6 +2,11 @@
 
 A low-latency remote control dashboard for a Raspberry Pi car. Streams live camera video and transmits motor, servo, and joystick commands over the internet.
 
+<p align="center">
+  <img src="docs/dashboard.jpg" width="850" alt="Browser control dashboard"/>
+  <br/><i>The browser dashboard served by <code>app.py</code>: connection and drive status, servo panel, D-pad and analog joystick. The video area fills in once the car's camera client connects.</i>
+</p>
+
 ## Architecture
 
 ```mermaid
