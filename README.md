@@ -1,8 +1,31 @@
-# RPi Car Dashboard
+# RPi Streaming App: Remote Car Control over the Internet
 
 A low-latency remote control dashboard for a Raspberry Pi car. Streams live camera video and transmits motor, servo, and joystick commands over the internet.
 
 ## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Car[Raspberry Pi car]
+        CC[camera_client.py]
+    end
+    subgraph VPS[Contabo VPS]
+        NG[nginx :80]
+        SR[stream_relay.py :8765<br/>raw byte relay]
+        AP[app.py Flask-SocketIO :5000]
+        NG --> SR
+        NG --> AP
+    end
+    subgraph User[Browser]
+        UI[Dashboard<br/>video + joystick]
+    end
+    CC == JPEG frames<br/>raw WebSocket ==> SR
+    SR == JPEG frames ==> UI
+    UI -- motor / servo / joystick<br/>Socket.IO --> AP
+    AP -- commands --> CC
+```
+
+The text version of the same layout:
 
 ```
 RPi / PC  ──────────────────────────────────────────  Contabo VPS
